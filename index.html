@@ -2,14 +2,19 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Home App — Pantry, Shopping & Dashboard (Phases 1–3)</title>
-<link rel="stylesheet" href="styles.css?v=24">
+<link rel="stylesheet" href="styles.css?v=25">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2e7d50">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";</script>
-<script src="config.js"></script><script src="app.js?v=24" defer></script>
+<script src="config.js"></script><script src="app.js?v=25" defer></script>
 </head><body>
 <header id="appHeader" class="hidden"><h1>Home</h1><span id="who" class="who"></span>
+<button class="textbtn" onclick="toggleTheme()">🌙 / ☀️</button>
+<button class="textbtn" onclick="show('guide')">Guide</button>
 <button class="textbtn" onclick="doLogout()">Log out</button></header>
 <nav id="mainNav" class="hidden"><div class="seg">
 <button data-view="dashboard" class="active" onclick="show('dashboard')">Home</button>
@@ -22,6 +27,7 @@
 <button data-view="recipes" onclick="show('recipes')">Recipes</button>
 <button data-view="kitchen" onclick="show('kitchen')">Kitchen Log</button>
 <button data-view="cook" onclick="show('cook')">What To Cook</button>
+<button data-view="guide" onclick="show('guide')">Guide</button>
 </div></nav>
 <main>
 <!-- LOGIN PAGE — the only thing shown when logged out. No pantry, shopping or home data is rendered before login. -->
@@ -41,7 +47,7 @@
 <button class="secondary" onclick="doGoogle()">Continue with Google</button>
 <p class="muted" style="text-align:center">Google sign-in needs the Google provider turned on in Supabase. If it is not enabled yet, use phone or email for now.</p>
 <p id="authHint" class="muted" style="text-align:center">Returning? Just enter your number and password.<br>Please don't share passwords in chat — set them here.</p>
-<p class="muted" style="text-align:center">App version v24 — Phase 6 fix (seeded recipes stay after shopping)</p>
+<p class="muted" style="text-align:center">App version v25 — Ghar Pantry Phase 7 (PWA, export, dark mode, guide)</p>
 </div></div>
 </section>
 
@@ -80,6 +86,7 @@
 <div><label>Location filter</label><select id="invLocFilter" onchange="renderInventory()"><option value="">All locations</option><option>Fridge</option><option>Freezer</option><option>Pantry</option><option>Spice Rack</option></select></div></div>
 <div id="invExpiring" style="margin-top:12px"></div>
 <div id="invList" style="margin-top:12px"></div>
+<button class="secondary" onclick="exportPantryCSV()">Export pantry as CSV</button>
 <p id="pantryMsg" class="muted"></p>
 <button class="secondary" onclick="migrateOldPantry()">Migrate old pantry items into this household</button>
 <p class="muted">Migration copies old pantry items (e.g. rice2) into the new household pantry once, skipping duplicates.</p></div>
@@ -154,7 +161,24 @@
 <button class="secondary" onclick="addMealIngRow()">Add ingredient row</button>
 <button class="primary" onclick="logMealWithDeductions()">Log meal with deductions</button>
 <button class="secondary" onclick="logMeal($('kDish').value.trim() || ($('kitchenRecipe').selectedOptions[0]?.textContent || 'Custom dish'), '', Number($('kServings').value)||null, $('kNotes').value)">Quick log (no deductions)</button>
+<button class="secondary" onclick="exportMealsCSV()">Export meals as CSV</button>
 <div id="kitchenList" style="margin-top:12px"></div></div>
+</section>
+
+<section id="view-guide" class="hidden">
+<div class="card"><h2>Family guide — Ghar Pantry</h2>
+<p class="muted">A short guide for the family. One household, one shared pantry — everyone sees the same data.</p>
+<h3>1. Log in</h3><p>Use your own phone number (10 digits, no spaces) and password. Never share your password with anyone, including in chat.</p>
+<h3>2. Join the household</h3><p>Ask the household admin for the invite code, enter it on the Household screen, and tap Join. After that, Pantry, Shopping, Budget, Recipes and Kitchen Log are all shared.</p>
+<h3>3. Pantry</h3><p>Add items with quantity, unit, storage (Fridge / Freezer / Pantry / Spice Rack), expiry date and cost per unit if you know it. Tap Used when you use something; Finished on the last unit removes it. Nothing is ever deleted automatically — items not used in 10 days are only flagged.</p>
+<h3>4. Shopping</h3><p>Add items here, or tap "Add missing to shopping" from What to Cook or the weekly planner. Tick items off as you buy them, then save them from a receipt.</p>
+<h3>5. Receipts</h3><p>Upload a receipt photo or PDF, fix any rows the reader got wrong in the review table, tick only what you want, then save. Nothing is saved until you press Save.</p>
+<h3>6. Budget</h3><p>Set a weekly budget (week starts Monday). Alerts at 50%, 80% and 100% appear in the app only — no emails are sent.</p>
+<h3>7. Kitchen Log</h3><p>Pick a recipe or a custom dish, set servings, edit the ingredient amounts, then "Log meal with deductions". The pantry is deducted and the cost per meal and per serving is shown. If an item has no price, the cost is marked "estimated".</p>
+<h3>8. What to Cook</h3><p>Check your Jain settings first (no root vegetables, ginger rules, honey, eggs/meat, brinjal, mushrooms, fermented, Paryushan). Suggestions show Have / Need more / Need to buy. "Cook with what I have" hides anything missing. "Cook this" opens the dish in Kitchen Log. On a tithi day, turn on the tithi toggle — green-vegetable recipes are hidden.</p>
+<h3>9. Install on your phone</h3><p>Open this site in your phone browser and use "Add to Home Screen" (Share menu on iPhone, menu on Android). The app icon is the green "GP" icon. Push notifications are NOT set up yet — alerts stay in the app.</p>
+<h3>10. Exports</h3><p>Pantry, Shopping, Meals and Expenses each have an "Export as CSV" button. The file downloads to your device and opens in a spreadsheet app.</p>
+<p class="muted">Questions or a wrong item? Tell the household admin — do not delete other people's items without asking.</p></div>
 </section>
 
 <section id="view-cook" class="hidden">
@@ -212,14 +236,16 @@
 <label>Note</label><input id="eNote">
 <button class="primary" onclick="saveExpense()">Save expense</button>
 <div id="budgetDash" style="margin-top:12px"></div>
-<div id="budgetAlerts" style="margin-top:12px"></div></div>
+<div id="budgetAlerts" style="margin-top:12px"></div>
+<button class="secondary" onclick="exportExpensesCSV()">Export expenses as CSV</button></div>
 </section>
 
 <section id="view-shopping" class="hidden">
 <div class="card"><h2>Shared shopping list</h2>
 <div class="grid"><div><label>Item</label><input id="sName"></div><div><label>Qty</label><input id="sQty" type="number" value="1"></div></div>
 <button class="primary" onclick="(async()=>{const n=$('sName').value.trim();if(!n)return;const row={name:n,quantity:Number($('sQty').value)||1,unit:'pcs',category:'Other',added_by:user?.phone||'family'};if(demoMode){row.id=Date.now().toString();shopping.push(row);saveLocal();}else await sb.from('shopping_items').insert(row);if(!demoMode)await loadCloud();renderShopping();$('sName').value='';})()">Add to shopping list</button>
-<div id="shopList" style="margin-top:12px"></div></div>
+<div id="shopList" style="margin-top:12px"></div>
+<button class="secondary" onclick="exportShoppingCSV()">Export shopping list as CSV</button></div>
 </section>
 </div>
 </main></body></html>

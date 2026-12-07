@@ -53,6 +53,15 @@ button.textbtn{background:none;border:0;color:var(--accent);font-size:15px;font-
 .flag{border-left:4px solid #ff9f0a;padding-left:12px}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:15px}
 #demoBanner{background:#fff8e1;border:1px solid #ffe082;padding:12px;border-radius:14px;margin-bottom:14px}
+/* Phase 7: dark mode — same layout, dark palette. Persisted in localStorage. */
+[data-theme="dark"]{--bg:#1c1c1e;--text:#f5f5f7;--muted:#a1a1a6;--accent:#0a84ff;--accent-press:#409cff;--card:#2c2c2e;--line:#38383a;--input-bg:#3a3a3c}
+[data-theme="dark"] header,[data-theme="dark"] nav{background:rgba(28,28,30,.85)}
+[data-theme="dark"] nav .seg,[data-theme="dark"] .login-card .seg{background:#3a3a3c}
+[data-theme="dark"] nav button.active,[data-theme="dark"] .login-card .seg button.active{background:#48484a;box-shadow:none}
+[data-theme="dark"] .login-card{background:#2c2c2e}
+[data-theme="dark"] button.secondary,[data-theme="dark"] button.small,[data-theme="dark"] .badge{background:#3a3a3c;color:#f5f5f7}
+[data-theme="dark"] input:focus,[data-theme="dark"] select:focus,[data-theme="dark"] textarea:focus{background:#3a3a3c;box-shadow:0 0 0 3px rgba(10,132,255,.35)}
+[data-theme="dark"] label{color:#d1d1d6}
 /* Separate login page — centred, calm, no app chrome visible */
 .login-wrap{min-height:calc(100vh - 60px);display:flex;align-items:center;justify-content:center;padding:24px 16px}
 .login-card{width:100%;max-width:420px;background:#fff;border-radius:28px;padding:28px 24px;box-shadow:0 12px 40px rgba(0,0,0,.08);border:1px solid var(--line);text-align:left}

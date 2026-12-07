@@ -639,6 +639,41 @@ async function migrateOldPantry() {
   alert(`Migrated ${count} old pantry item(s) to this household pantry.`);
 }
 
+// ---- Ghar Pantry Phase 7: theme, PWA, CSV export ----
+function applyTheme() { document.documentElement.setAttribute("data-theme", localStorage.getItem("ha_theme") || "light"); }
+function toggleTheme() { const next = (localStorage.getItem("ha_theme") || "light") === "light" ? "dark" : "light"; localStorage.setItem("ha_theme", next); applyTheme(); }
+applyTheme();
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
+}
+function downloadCSV(filename, header, rows) {
+  const escCsv = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = [header.map(escCsv).join(","), ...rows.map(r => r.map(escCsv).join(","))].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = filename; a.click(); URL.revokeObjectURL(a.href);
+}
+function exportPantryCSV() {
+  const src = (currentHousehold && inventoryItems.length) ? inventoryItems : pantry;
+  downloadCSV("pantry.csv", ["name", "category", "quantity", "unit", "storage", "level", "cost_per_unit", "expiry_date"],
+    src.map(i => [i.name, i.category, i.level ? i.level : i.quantity, i.unit, i.storage, i.level || "", i.cost_per_unit ?? "", i.expiry_date || ""]));
+}
+function exportShoppingCSV() {
+  downloadCSV("shopping.csv", ["name", "quantity", "unit", "category", "checked"],
+    shopping.map(s => [s.name, s.quantity, s.unit, s.category, s.checked ? "yes" : "no"]));
+}
+function exportMealsCSV() {
+  downloadCSV("meals.csv", ["dish_name", "meal_date", "meal_type", "servings", "total_cost", "cost_per_serving", "cost_estimated", "leftover_note"],
+    kitchenLog.map(k => [k.dish_name, k.meal_date, k.meal_type || "", k.servings ?? "", k.total_cost ?? "", k.cost_per_serving ?? "", k.cost_estimated ? "yes" : "no", k.leftover_note || k.notes || ""]));
+}
+async function exportExpensesCSV() {
+  if (!currentHousehold) return alert("Create or join a household first — expenses are saved per household.");
+  const { data, error } = await sb.from("expenses").select("*").eq("household_id", currentHousehold.id).order("expense_date", { ascending: false });
+  if (error) return alert(error.message);
+  downloadCSV("expenses.csv", ["expense_date", "amount", "category", "store_name", "note"],
+    (data || []).map(e => [e.expense_date, e.amount, e.category, e.store_name || "", e.note || ""]));
+}
+
 // ---- Phase 2: Recipe book ----
 function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, ""); }
 function renderRecipes() {
